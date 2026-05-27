@@ -1,0 +1,92 @@
+#include <Wire.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
+#include "System.h"
+#include "Credential.h"
+#include "Logo.h"
+
+Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
+
+extern float current_temp;
+extern float current_hum;
+extern float current_pres;
+extern String current_shockStatus;
+
+void setupOLED() {
+  if(!display.begin(SSD1306_SWITCHCAPVCC, SCREEN_ADDRESS)) {
+    Serial.println(F("SSD1306 allocation failed"));
+    for(;;); 
+  }
+  // Clear the buffer
+  display.clearDisplay();
+
+  display.drawBitmap(0, 0, logo_bitmap_Taiwan_Tech, 128, 64, WHITE);
+  display.display();
+  delay(2000);
+  
+  display.clearDisplay();
+}
+
+void oledHandler() {
+  static uint32_t prev_oled_ms = 0;
+  
+  // Update the screen twice a second
+  if (millis() - prev_oled_ms >= 500) {
+    prev_oled_ms = millis();
+    
+    display.clearDisplay();
+    display.setTextSize(1);
+    display.setTextColor(SSD1306_WHITE);
+
+    uint8_t batPct = sys.GetBatteryPercentage();
+    
+    // Draw Battery Frame (x, y, width, height)
+    display.drawRect(95, 0, 24, 10, SSD1306_WHITE);
+    // Draw Battery Nub
+    display.fillRect(119, 2, 2, 6, SSD1306_WHITE);
+    
+    // Calculate how much to fill the battery (max fill width is 20px)
+    uint8_t fillWidth = (batPct * 20) / 100;
+    if (fillWidth > 0) {
+      display.fillRect(97, 2, fillWidth, 6, SSD1306_WHITE);
+    }
+
+    // Print the percentage right underneath the battery
+    display.setCursor(95, 12);
+    display.print(batPct);
+    display.print("%");
+
+    // Temperature
+    display.setCursor(0, 16);
+    display.print("Temp : ");
+    display.print(current_temp, 1);
+    display.print(" C");
+
+    // Humidity
+    display.setCursor(0, 30);
+    display.print("Humid: ");
+    display.print(current_hum, 1);
+    display.print("%");
+
+    // Pressure (Convert Pa to kPa for display)
+    display.setCursor(0, 42);
+    display.print("Press: ");
+    display.print(current_pres / 1000.0, 1);
+    display.print(" kPa");
+
+    // Shock Status
+    display.setCursor(0, 54);
+    display.print("SHOCK: ");
+    display.print(current_shockStatus);
+
+    // Push buffer to screen
+    display.display();
+  }
+}
+
+void shutdownOLED() {
+  display.clearDisplay();
+  display.display();
+  
+  display.ssd1306_command(SSD1306_DISPLAYOFF);
+}
