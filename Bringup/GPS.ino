@@ -10,6 +10,8 @@ TinyGPSPlus gps;
 float current_lat = 0.0;
 float current_lng = 0.0;
 
+uint32_t gps_tmr = 0;
+
 void setupGPS() {
   neogps.setRxBufferSize(1024);
   neogps.begin(GPS_BAUD, SERIAL_8N1, PIN_UART1_RX, PIN_UART1_TX);
@@ -22,10 +24,7 @@ void gpsHandler() {
     gps.encode(neogps.read());
   }
 
-  static uint32_t prev_gps_ms = 0;
-  if (millis() - prev_gps_ms >= 2000) {
-    prev_gps_ms = millis();
-
+  if (millis() - gps_tmr >= 2000) {
     current_lat = STATIC_LAT;
     current_lng = STATIC_LNG;
 
@@ -33,5 +32,7 @@ void gpsHandler() {
     Serial.print(STATIC_LAT, 6);
     Serial.print(", Longitude: ");
     Serial.println(STATIC_LNG, 6);
+
+    gps_tmr = millis();
   }
 }

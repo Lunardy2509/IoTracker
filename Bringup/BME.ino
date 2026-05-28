@@ -7,6 +7,8 @@ float current_temp = 0.0;
 float current_hum = 0.0;
 float current_pres = 0.0;
 
+uint32_t bme_tmr = 0;
+
 void setupBME() {
 
   while (!bme.begin()) {
@@ -43,11 +45,8 @@ void printBME280Data(Stream* client) {
 }
 
 void bmeHandler() {
-  static uint32_t prev_bme_ms = 0;
 
-  if (millis() - prev_bme_ms >= 2000) {
-    prev_bme_ms = millis();
-
+  if (millis() - bme_tmr >= 2000) {
     BME280::TempUnit tempUnit(BME280::TempUnit_Celsius);
     BME280::PresUnit presUnit(BME280::PresUnit_Pa);
 
@@ -62,6 +61,8 @@ void bmeHandler() {
     Serial.println("%");
     Serial.print("Pressure: ");
     Serial.print(current_pres / 1000.0);
-    Serial.println(" Pa");
+    Serial.println(" kPa");
+
+    bme_tmr = millis();
   }
 }

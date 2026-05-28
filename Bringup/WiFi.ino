@@ -18,6 +18,8 @@ extern float current_pres;
 extern float current_lat;
 extern float current_lng;
 
+uint32_t container_tmr = 0;
+
 // Networking Utilities
 WiFiClient espClient;
 PubSubClient client(espClient);
@@ -51,10 +53,7 @@ void reconnectMQTT() {
 }
 
 void publishContainer() {
-  static uint32_t last_container_ms = 0;
-
-  if (millis() - last_container_ms >= 5000) {  // 60,000 ms = 1 minute
-    last_container_ms = millis();
+  if (millis() - container_tmr >= 5000) {  // 60,000 ms = 1 minute
     if (!client.connected()) return;
 
     String payload = "{";
@@ -69,22 +68,21 @@ void publishContainer() {
 
     Serial.println("Publishing Container Data: " + payload);
     client.publish(mqttTopicContainer, payload.c_str());
+    
+    container_tmr = millis();
   }
 }
 
 // Inject every 1 minute
-void publishIMU(String shockStatus, float avgAccX, float avgAccY, float avgAccZ, float avgGyroX, float avgGyroY, float avgGyroZ) {
+void publishIMU(String shockStatus, float roll, float pitch, float yaw) {
   if (!client.connected()) return;
 
   String payload = "{";
   payload += "\"container_number\": \"" + String(CONTAINER_NUM) + "\", ";
   payload += "\"shock_status\": \"" + shockStatus + "\", ";
-  payload += "\"avg_accel_x\": " + String(avgAccX, 2) + ", ";
-  payload += "\"avg_accel_y\": " + String(avgAccY, 2) + ", ";
-  payload += "\"avg_accel_z\": " + String(avgAccZ, 2) + ", ";
-  payload += "\"avg_gyro_x\": " + String(avgGyroX, 2) + ", ";
-  payload += "\"avg_gyro_y\": " + String(avgGyroY, 2) + ", ";
-  payload += "\"avg_gyro_z\": " + String(avgGyroZ, 2);
+  payload += "\"roll\": " + String(roll, 2) + ", ";
+  payload += "\"pitch\": " + String(pitch, 2) + ", ";
+  payload += "\"yaw\": " + String(yaw, 2) + ", ";
   payload += "}";
 
   Serial.println("Publishing IMU Data: " + payload);

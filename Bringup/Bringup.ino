@@ -1,8 +1,21 @@
 #include "System.h"
-#include <Wire.h>
+#include "sin_lut.h"
+
+uint32_t led_tmr = 0;
+uint32_t bat_tmr = 0;
+
+void Init_Handler() {
+  initOLED();
+}
 
 void Startup_Handler() {
+  sys.SetStatusLED(0x555555);
   Serial.println("Startup...");
+  setupOLED();
+  setupWiFi();
+  setupBME();
+  setupGPS();
+  setupIMU();
 }
 
 void Shutdown_Handler() {
@@ -11,42 +24,46 @@ void Shutdown_Handler() {
 }
 
 void Charging_Handler(){
-  sys.SetStatusLED(0xFFFF00);
-  delay(250);
-  sys.SetStatusLED(0x000000);
-  delay(250);
+  oledHandler();
+  if (sys.IsCharging()) {
+    if (led_tmr > 255) {led_tmr = 0;}
+
+    uint8_t y = sinLUT(led_tmr ++);
+    sys.SetStatusLED((y << 16) | (y << 8));
+
+    delay(10);
+  }
+  else {
+    sys.SetStatusLED(0x00FF00);
+  }
 }
 
 void ledHandler() {
-  static uint32_t prev_ms = 0;
-  static uint8_t led_step = 0;
-
-  if (millis() - prev_ms >= 500) {
-    prev_ms = millis();
-    switch (led_step) {
-      case 0: sys.SetStatusLED(0x00FFFF); break;
-      case 1: sys.SetStatusLED(0x000000); break;
+  if (imuDropStatus()) {
+    switch (imuDropStatus()) {
+      case 1: sys.SetStatusLED(0x808000); break;
+      case 2: sys.SetStatusLED(0xFF0000); break;
     }
-    led_step = (led_step + 1) % 2;
+    led_tmr = millis();
+  }
+  else if (millis() - led_tmr >= 1000) {
+    sys.SetStatusLED(0x000000);
+    led_tmr = millis();
+  }
+  else if (millis() - led_tmr >= 900) {
+    sys.SetStatusLED(0x00FFFF);
   }
 }
 
 void printBatHandler() {
-  static uint32_t prev_bat_ms = 0;
-  if (millis() - prev_bat_ms >= 2000) {
-    prev_bat_ms = millis();
+  if (millis() - bat_tmr >= 2000) {
     Serial.println("Battery Voltage: " + String(sys.GetBatteryVoltage()) + " mV");
+    bat_tmr = millis();
   }
 }
 
 void setup() {
-  sys.Init(Startup_Handler, Shutdown_Handler, Charging_Handler);
-  Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
-  setupWiFi();
-  setupIMU();
-  setupBME();
-  setupGPS();
-  setupOLED();
+  sys.Init(Init_Handler, Startup_Handler, Shutdown_Handler, Charging_Handler);
 }
 
 void loop() {

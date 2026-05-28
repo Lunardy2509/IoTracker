@@ -1,12 +1,7 @@
 #include <Arduino.h>
 #include "System.h"
 #include <Ticker.h>
-
-enum SystemState_t {
-  OFF,
-  ON,
-  CHG
-};
+#include <Wire.h>
 
 System_t sys;
 Ticker timer1;
@@ -48,8 +43,13 @@ void Timer100ms_InterruptHandler() {
   }
 }
 
-void System_t::Init(void (*StartupCallback)(), void (*ShutdownCallback)(), void (*ChargingCallback)()) {
+SystemState_t System_t::GetState() {
+  return systemState;
+}
+
+void System_t::Init(void (*InitCallback)(), void (*StartupCallback)(), void (*ShutdownCallback)(), void (*ChargingCallback)()) {
   // Register callbacks
+  init_CallbackHandler = InitCallback;
   startup_CallbackHandler = StartupCallback;
   shutdown_CallbackHandler = ShutdownCallback;
   charging_CallbackHandler = ChargingCallback;
@@ -68,6 +68,7 @@ void System_t::Init(void (*StartupCallback)(), void (*ShutdownCallback)(), void 
   pinMode(PIN_IO1       , OUTPUT);
   pinMode(PIN_IO2       , OUTPUT);
   pinMode(PIN_IO3       , OUTPUT);
+  pinMode(PIN_IMU_INT   , INPUT);
   pinMode(PIN_CHG_N     , INPUT);
   pinMode(PIN_CHG_EN_N  , OUTPUT);
   pinMode(PIN_LED_B     , OUTPUT);
@@ -89,26 +90,42 @@ void System_t::Init(void (*StartupCallback)(), void (*ShutdownCallback)(), void 
   digitalWrite(PIN_LED_R     , HIGH);
   digitalWrite(PIN_LED_G     , HIGH);
   digitalWrite(PIN_LED_B     , HIGH);
+  sys.SetStatusLED(0x000000);
 
   delay(100);
   vbatRawData = analogRead(PIN_BAT_VSENSE);
 
   // Peripherals
   Serial.begin(115200);
+  Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
 
   // Timer
   timer1.attach(0.1, Timer100ms_InterruptHandler);
 
+  init_CallbackHandler();
+
+  digitalWrite(PIN_SYS_EN    , LOW);
+
   // Startup catch
-  while (pwrButtonState == 0) {
-    if (IsCharging()) {
+#ifndef PWR_BTN_BYPASS
+  while (pwrButtonState != 2) {
+    if (IsPowerConnected()) {
       systemState = CHG;
       charging_CallbackHandler();
     }
+    else {
+      sys.SetStatusLED(0x000000);
+    }
   }
+  sys.SetStatusLED(0x000000);
+#endif
 
-  systemState = ON;
+  pwrButtonState = 0;
+  digitalWrite(PIN_SYS_EN    , HIGH);
+
   startup_CallbackHandler();
+  pwrButtonState = 0;
+  systemState = ON;
 }
 
 void System_t::Handler() {
@@ -145,7 +162,7 @@ void System_t::Reset() {
 
 uint16_t System_t::GetBatteryVoltage() {
   // ADC readings * 0.8058 / 0.5494
-  return (vbatRawData * 1.4679) - 225;
+  return vbatRawData * 1.5352 + (IsPowerConnected() ? -180 : 50);
 }
 
 uint8_t System_t::GetBatteryPercentage() {

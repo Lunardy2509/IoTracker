@@ -15,6 +15,7 @@
 #define PIN_IO3         16
 #define PIN_CHG_N       17
 #define PIN_CHG_EN_N    18
+#define PIN_IMU_INT     38
 #define PIN_LED_B       48
 #define PIN_LED_G       47
 #define PIN_LED_R       21
@@ -23,9 +24,15 @@
 
 // #define PWR_BTN_BYPASS  1
 
+enum SystemState_t {
+  OFF,
+  ON,
+  CHG
+};
+
 struct System_t {
   public:
-    void Init(void (*StartupCallback)(), void (*ShutdownCallback)(), void (*ChargingCallback)());
+    void Init(void (*InitCallback)(), void (*StartupCallback)(), void (*ShutdownCallback)(), void (*ChargingCallback)());
     void Handler();
     void Poweroff();
     void Reset();
@@ -35,8 +42,10 @@ struct System_t {
     uint8_t GetPowerButtonState();
     uint8_t IsCharging();
     uint8_t IsPowerConnected();
+    SystemState_t GetState();
 
   private:
+    void (*init_CallbackHandler)();
     void (*startup_CallbackHandler)();
     void (*shutdown_CallbackHandler)();
     void (*charging_CallbackHandler)();

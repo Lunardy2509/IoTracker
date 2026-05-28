@@ -10,16 +10,27 @@ Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
 extern float current_temp;
 extern float current_hum;
 extern float current_pres;
-extern String current_shockStatus;
 
-void setupOLED() {
+uint32_t oled_tmr = 0;
+
+void initOLED() {
   if(!display.begin(SSD1306_SWITCHCAPVCC, SCREEN_ADDRESS)) {
     Serial.println(F("SSD1306 allocation failed"));
     for(;;); 
   }
-  // Clear the buffer
   display.clearDisplay();
+  display.display();
+}
 
+void setupOLED() {
+  // if(!display.begin(SSD1306_SWITCHCAPVCC, SCREEN_ADDRESS)) {
+  //   Serial.println(F("SSD1306 allocation failed"));
+  //   for(;;); 
+  // }
+  // // Clear the buffer
+  // display.clearDisplay();
+
+  display.clearDisplay();
   display.drawBitmap(0, 0, logo_bitmap_Taiwan_Tech, 128, 64, WHITE);
   display.display();
   delay(2000);
@@ -28,12 +39,8 @@ void setupOLED() {
 }
 
 void oledHandler() {
-  static uint32_t prev_oled_ms = 0;
-  
   // Update the screen twice a second
-  if (millis() - prev_oled_ms >= 500) {
-    prev_oled_ms = millis();
-    
+  if (millis() - oled_tmr >= 500 || imuDropStatus()) {
     display.clearDisplay();
     display.setTextSize(1);
     display.setTextColor(SSD1306_WHITE);
@@ -56,31 +63,35 @@ void oledHandler() {
     display.print(batPct);
     display.print("%");
 
-    // Temperature
-    display.setCursor(0, 16);
-    display.print("Temp : ");
-    display.print(current_temp, 1);
-    display.print(" C");
+    if (sys.GetState() == ON) {
+      // Temperature
+      display.setCursor(0, 16);
+      display.print("Temp : ");
+      display.print(current_temp, 1);
+      display.print(" C");
 
-    // Humidity
-    display.setCursor(0, 30);
-    display.print("Humid: ");
-    display.print(current_hum, 1);
-    display.print("%");
+      // Humidity
+      display.setCursor(0, 30);
+      display.print("Humid: ");
+      display.print(current_hum, 1);
+      display.print("%");
 
-    // Pressure (Convert Pa to kPa for display)
-    display.setCursor(0, 42);
-    display.print("Press: ");
-    display.print(current_pres / 1000.0, 1);
-    display.print(" kPa");
+      // Pressure (Convert Pa to kPa for display)
+      display.setCursor(0, 42);
+      display.print("Press: ");
+      display.print(current_pres / 1000.0, 1);
+      display.print(" kPa");
 
-    // Shock Status
-    display.setCursor(0, 54);
-    display.print("SHOCK: ");
-    display.print(current_shockStatus);
+      // Shock Status
+      display.setCursor(0, 54);
+      display.print("Drop: ");
+      display.print(imuDropStatusString());
+    }
 
     // Push buffer to screen
     display.display();
+
+    oled_tmr = millis();
   }
 }
 
