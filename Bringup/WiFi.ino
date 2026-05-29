@@ -53,7 +53,7 @@ void reconnectMQTT() {
 }
 
 void publishContainer() {
-  if (millis() - container_tmr >= 5000) {  // 60,000 ms = 1 minute
+  if (millis() - container_tmr >= 5000) {
     if (!client.connected()) return;
 
     String payload = "{";
@@ -73,16 +73,15 @@ void publishContainer() {
   }
 }
 
-// Inject every 1 minute
-void publishIMU(String shockStatus, float roll, float pitch, float yaw) {
+void publishIMU(String dropStatus, float roll, float pitch, float yaw) {
   if (!client.connected()) return;
 
   String payload = "{";
   payload += "\"container_number\": \"" + String(CONTAINER_NUM) + "\", ";
-  payload += "\"shock_status\": \"" + shockStatus + "\", ";
+  payload += "\"shock_status\": \"" + dropStatus + "\", ";
   payload += "\"roll\": " + String(roll, 2) + ", ";
   payload += "\"pitch\": " + String(pitch, 2) + ", ";
-  payload += "\"yaw\": " + String(yaw, 2) + ", ";
+  payload += "\"yaw\": " + String(yaw, 2);
   payload += "}";
 
   Serial.println("Publishing IMU Data: " + payload);

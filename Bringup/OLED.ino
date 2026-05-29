@@ -23,13 +23,6 @@ void initOLED() {
 }
 
 void setupOLED() {
-  // if(!display.begin(SSD1306_SWITCHCAPVCC, SCREEN_ADDRESS)) {
-  //   Serial.println(F("SSD1306 allocation failed"));
-  //   for(;;); 
-  // }
-  // // Clear the buffer
-  // display.clearDisplay();
-
   display.clearDisplay();
   display.drawBitmap(0, 0, logo_bitmap_Taiwan_Tech, 128, 64, WHITE);
   display.display();

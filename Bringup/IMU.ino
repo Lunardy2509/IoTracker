@@ -10,6 +10,7 @@ uint8_t dropStatus;
 float accelX;
 float accelY;
 float accelZ;
+
 float roll;
 float pitch;
 float yaw;
@@ -24,12 +25,6 @@ String dropStatus_string[3] = {"NONE", "FLAT", "TILT"};
 float computeMag(float x, float y, float z) {
   float magnitude = sqrt(x * x + y * y + z * z);
   return abs(magnitude);
-}
-
-String determineShockStatus() {
-  // if (maxNetAccel <= 10.31279056) return "NORMAL";
-  // else if (maxNetAccel <= 13.33154273) return "MODERATE";
-  // else return "SEVERE";
 }
 
 void setupIMU() {
@@ -53,12 +48,12 @@ void setupIMU() {
   imu.setIntLevel(INT_ACTIVE_LOW);
   imu.setIntLatched(INT_LATCHED);
 
-  unsigned short xThresh = 100;   // Set x-axis tap thresh to 100 mg/ms
-  unsigned short yThresh = 100;   // Set y-axis tap thresh to 100 mg/ms
-  unsigned short zThresh = 100;   // Set z-axis tap thresh to 100 mg/ms
-  unsigned char taps = 1;         // Set minimum taps to 1
-  unsigned short tapTime = 50;   // Set tap time to 100ms
-  unsigned short tapMulti = 100; // Set multi-tap time to 1s
+  unsigned short xThresh = 100;     // Set x-axis tap thresh to 100 mg/ms
+  unsigned short yThresh = 100;     // Set y-axis tap thresh to 100 mg/ms
+  unsigned short zThresh = 100;     // Set z-axis tap thresh to 100 mg/ms
+  unsigned char taps = 1;           // Set minimum taps to 1
+  unsigned short tapTime = 50;      // Set tap time to 100ms
+  unsigned short tapMulti = 100;    // Set multi-tap time to 1s
   imu.dmpSetTap(xThresh, yThresh, zThresh, taps, tapTime, tapMulti);
 }
 
@@ -68,7 +63,8 @@ void readSensorData() {
   pitch = imu.pitch;
   yaw = imu.yaw;
 
-  // Serial.println("R/P/Y: " + String(roll) + ", " + String(pitch) + ", " + String(yaw));
+  Serial.println("R/P/Y: " + String(roll) + ", " + String(pitch) + ", " + String(yaw));
+  publishIMU(imuDropStatusString(), roll, pitch, yaw);
 }
 
 void imuHandler() {
@@ -90,7 +86,7 @@ void imuHandler() {
     Serial.println(dropStatus);
   }
 
-  if (millis() - imu_tmr >= 500) {
+  if (millis() - imu_tmr >= 5000) {
     readSensorData();
 
     imu_tmr = millis();
