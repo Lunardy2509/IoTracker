@@ -64,7 +64,6 @@ void readSensorData() {
   yaw = imu.yaw;
 
   Serial.println("R/P/Y: " + String(roll) + ", " + String(pitch) + ", " + String(yaw));
-  publishIMU(imuDropStatusString(), roll, pitch, yaw);
 }
 
 void imuHandler() {
@@ -88,6 +87,7 @@ void imuHandler() {
 
   if (millis() - imu_tmr >= 5000) {
     readSensorData();
+    publishIMU(imuDropStatusString(), roll, pitch, yaw);
 
     imu_tmr = millis();
   }

@@ -1,8 +1,10 @@
 #pragma once
 
 // WiFi Credentials
-#define ssid_str                    "IEEE_Accept_IoT"
-#define password_str                "NTUSTIB703lpslab"
+// #define ssid_str                    "IEEE_Accept_IoT"
+// #define password_str                "NTUSTIB703lpslab"
+#define ssid_str                    "IoTracker"
+#define password_str                "12345678"
 #define mqttServer_str              "broker.hivemq.com"
 #define mqttPort_int                1883
 
